@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> TamMildreth❤️</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#btn{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);padding:14px 30px;border:0;border-radius:999px;background:#ffd0e4;color:#4a1230;font:italic 20px Georgia,serif;box-shadow:0 0 24px rgba(255,150,200,.45);opacity:0;pointer-events:none;transition:opacity 2s;z-index:2}
+#btn.ver{opacity:1;pointer-events:auto;animation:latido 2.2s ease-in-out infinite}
+@keyframes latido{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
+#velo{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:18px;z-index:3}
+#velo.abierta{display:flex;animation:entra .5s ease}
+@keyframes entra{from{opacity:0}to{opacity:1}}
+#papel{background:#f6ecd9;color:#3a2a1e;max-width:440px;width:100%;max-height:84vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:26px 22px 22px;border-radius:6px;font-family:Georgia,serif;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#papel h2{margin:0 0 14px;font-style:italic;font-weight:400;font-size:26px}
+#texto{margin:0;line-height:1.6;font-size:16.5px;white-space:pre-wrap}
+#firma{margin:18px 0 0;text-align:right;font-style:italic;font-size:17px}
+#cerrar{display:block;margin:20px auto 0;border:0;background:#3a2a1e;color:#f6ecd9;padding:10px 24px;border-radius:999px;font:16px Georgia,serif}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="btn">Abrir carta 💌</button>
+<div id="velo"><div id="papel"><h2 id="para"></h2><p id="texto"></p><p id="firma"></p><button id="cerrar">Cerrar</button></div></div>
+<script>
+// ---------- La carta ----------
+const NOMBRE = "Mildreth";
+const CARTA = `Desde que empezamos a compartir momentos, me he dado cuenta de lo bonito que es tenerte en mi vida.
+
+Hay personas que llegan y lo cambian todo. Yo pienso que ni el destino, escribiendo la mejor historia, habría creado a alguien tan especial en mi vida como lo eres vos.
+
+Si alguna vez dudas de cuánto significas para mí, quiero que recuerdes que, en mi historia, tú eres más que solo un capítulo, eres el corazón entero de mi libro. Y si algún día las palabras no alcanzan, el silencio pesa o la distancia duele, solo cierra los ojos y piensa que hay alguien aquí que te ama como no te imaginas, de una forma tan pura que ni el tiempo, ni el miedo ni nada de nada en este mundo podría apagarla.
+
+Sé que tuvimos nuestras diferencias a la hora de llevar esto a distancia, pero quiero que sepas que cada día reflexiono y trabajo más en mí para mejorar como persona.
+
+Me enseñaste que, sin importar las dificultades, nunca tengo que rendirme y que debo dar lo mejor de mí. Me has ayudado a crecer y a ser una mejor persona, tanto para la vida como para nosotros.
+
+Nunca en mi vida me llegué a imaginar que conocería a una persona tan maravillosa y única como lo eres vos. Tus mensajes siempre consiguen alegrarme los días, especialmente cuando no la estoy pasando bien.
+
+Escuchar tu voz hace que me olvide de todo lo malo, aunque sea por un momento. Y me deja pensando, que mujer tan maravillosa que entró en mi vida.
+
+Y si hay algo que tengo claro, es que quiero seguir compartiendo muchas cosas con vos. Quiero seguir conociéndote, descubrir cada día algo nuevo, escuchar tus historias, acompañarte en tus días buenos y malos. Quiero estar presente, no solamente cuando todo sea bonito y fácil, sino también cuando tengamos que afrontar dificultades.
+
+Quiero que sigamos creando recuerdos, que tengamos muchas historias que contar y compartir, que algún día podamos mirar atrás y recordar todo lo que vivimos para llegar hasta ahora o donde estemos. No quiero que la distancia sea algo que nos haga olvidar lo bonito que tenemos, sino algo que nos recuerde cuánto vale la pena seguir intentándolo.
+
+También quiero que sepas que no pretendo ser una persona perfecta, porque sé que tengo muchas cosas que mejorar, pero sí quiero ser alguien que te demuestre con hechos lo importante que eres y lo mucho que significas para mí. Quiero aprender de mis errores, escucharte, comprenderte y cuidar cada vez más lo que estamos construyendo juntos al igual que cuidarte a tí, no te imaginas las ganas que tengo de poder verte, tus ojos cafés, tu pelo castaño, tu sonrisa hermosa y tu olor que me pone to loco.
+
+Te amo mucho Mildreth, espero que la vida me siga regalando momentos únicos a tu lado💗`;
+const FIRMA = "Hoy y siempre con mucho amor: Santi❤️";
+
+document.getElementById("para").textContent = "❤️";
+document.getElementById("texto").textContent = CARTA;
+document.getElementById("firma").textContent = FIRMA;
+const btn = document.getElementById("btn");
+const velo = document.getElementById("velo");
+btn.onclick = () => velo.classList.add("abierta");
+document.getElementById("cerrar").onclick = () => velo.classList.remove("abierta");
+velo.onclick = e => { if (e.target === velo) velo.classList.remove("abierta"); };
+
+// ---------- El ramo ----------
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+const W = innerWidth, H = innerHeight;
+cv.width = W; cv.height = H;
+
+// Tamaño de cada letra (más chico = más detalle, pero más pesado)
+let cw = 2.6, ch = 4.4;
+while ((W / cw) * (H / ch) > 36000) { cw += 0.25; ch = cw * 1.7; }
+const cols = Math.floor(W / cw), rows = Math.floor(H / ch);
+const off = document.createElement("canvas");
+off.width = cols; off.height = rows;
+const o = off.getContext("2d", { willReadFrequently: true });
+
+const s = cols / 100;
+const V = rows * ch / cw / s;
+const R = 37;
+const RY = R * 1.15;
+const CONO = 44;
+const PUNTA = V * 0.5 + 40;
+const CABEZA = PUNTA - CONO;
+const TIERS = [".", "'`", ":;", "-~", "=+", "*o", "x%", "#&", "@$"];
+
+let semilla = 11;
+function azar() {
+  semilla = (semilla * 16807) % 2147483647;
+  return semilla / 2147483647;
+}
+function elige(lista) { return lista[Math.floor(azar() * lista.length)]; }
+
+const COLORES = {
+  lirio: [[255, 214, 60], [255, 150, 70], [250, 240, 225], [255, 105, 205], [210, 70, 190], [255, 60, 85]],
+  rosa: [[235, 50, 80], [255, 130, 170], [250, 235, 225], [255, 160, 130], [190, 120, 230]],
+  peonia: [[255, 150, 190], [255, 190, 210], [250, 225, 235], [240, 100, 150]],
+  margarita: [[250, 250, 255], [250, 250, 255], [255, 170, 200], [255, 225, 90]],
+  girasol: [[255, 200, 30]],
+  tulipan: [[255, 80, 100], [255, 200, 60], [255, 140, 190], [220, 90, 230]],
+  nube: [[250, 250, 255]],
+  hortensia: [[150, 170, 255], [190, 150, 255], [255, 160, 210], [130, 200, 255]],
+  lavanda: [[160, 110, 235], [190, 140, 255]],
+  hoja: [[40, 140, 65], [70, 175, 90], [30, 110, 55]],
+  rama: [[120, 170, 130], [150, 195, 150]]
+};
+const TAM = { lirio: 8.5, rosa: 8, peonia: 8.5, girasol: 9, margarita: 6.5, tulipan: 7,
+  hortensia: 6.5, nube: 4.5, lavanda: 4.5, hoja: 6, rama: 4 };
+const GRANDES = ["lirio", "lirio", "rosa", "rosa", "rosa", "peonia", "peonia", "girasol"];
+const MEDIANAS = ["margarita", "margarita", "tulipan", "tulipan", "hortensia", "hortensia", "rosa", "peonia"];
+
+// ds = cuándo empieza a crecer su tallo; d = cuándo empieza a abrir
+const items = [];
+const fijos = [];
+function colocar(t, intentos, sep) {
+  for (let n = 0; n < intentos; n++) {
+    const cosT = azar();
+    const sinT = Math.sqrt(1 - cosT * cosT);
+    const fi = azar() * 6.283;
+    const x = R * sinT * Math.cos(fi), z = R * sinT * Math.sin(fi), yu = RY * cosT - 3;
+    const r = TAM[t] + azar() * 2;
+    let libre = true;
+    for (const f of fijos) {
+      if (Math.hypot(x - f.x, yu - f.yu, z - f.z) < (r + f.r) * sep) { libre = false; break; }
+    }
+    if (!libre) continue;
+    fijos.push({ x: x, yu: yu, z: z, r: r });
+    const ds = t === "nube" ? undefined : 0.2 + cosT * 1.6 + azar() * 0.5;
+    items.push({
+      t: t, x: x, z: z, yu: yu, nlen: Math.hypot(x, yu, z) || 1,
+      r: r, c: elige(COLORES[t]), giro: azar() * 6.283,
+      ds: ds, d: ds === undefined ? 2.0 + cosT * 2.4 + azar() * 0.5 : ds + 1.6
+    });
+    return;
+  }
+}
+function follaje(t, cosT, rk) {
+  const sinT = Math.sqrt(1 - cosT * cosT);
+  const fi = azar() * 6.283;
+  const x = R * sinT * Math.cos(fi) * rk, z = R * sinT * Math.sin(fi) * rk;
+  const yu = RY * cosT * rk - 3;
+  items.push({
+    t: t, x: x, z: z, yu: yu, nlen: Math.hypot(x, yu, z) || 1,
+    r: TAM[t] + azar() * 1.5, c: elige(COLORES[t]), giro: azar() * 6.283,
+    d: 1.4 + cosT * 2.4 + azar() * 0.5
+  });
+}
+for (let n = 0; n < 40; n++) colocar(elige(GRANDES), 90, 0.95);
+for (let n = 0; n < 50; n++) colocar(elige(MEDIANAS), 90, 0.92);
+for (let n = 0; n < 110; n++) colocar("nube", 90, 0.82);
+for (let n = 0; n < 70; n++) follaje("hoja", 0.03 + 0.9 * azar(), 0.88);
+for (let n = 0; n < 9; n++) follaje("rama", 0.1 + 0.8 * azar(), 0.9);
+for (let n = 0; n < 4; n++) follaje("lavanda", 0.3 + 0.65 * azar(), 0.95);
+
+const estrellas = Array.from({ length: 90 }, () => ({
+  x: Math.random() * W, y: Math.random() * H,
+  v: 0.5 + Math.random() * 2, p: Math.random() * 6,
+  c: Math.random() < 0.2 ? "*" : "."
+}));
+const corazones = Array.from({ length: 12 }, () => ({
+  x: Math.random() * W, v: 12 + Math.random() * 18, o: Math.random() * H,
+  col: Math.random() < 0.5 ? "#ff3b5c" : "#ff8aa8"
+}));
+// Pétalos que caen suavecito cuando el ramo ya está abierto
+const caidos = Array.from({ length: 16 }, () => ({
+  x: W * (0.15 + Math.random() * 0.7), v: 16 + Math.random() * 14, o: Math.random() * H,
+  col: ["#ffb3d1", "#fff1f6", "#ffe27a", "#ff8fb8"][Math.floor(Math.random() * 4)]
+}));
+
+function ease(t) {
+  t = Math.max(0, Math.min(1, t));
+  return 1 - Math.pow(1 - t, 3);
+}
+// Progreso del pétalo k de n: los pétalos van saliendo uno tras otro (b: 0 a 1)
+function pp(b, k, n) { return ease((b - 0.5 * k / n) / 0.5); }
+
+function rgb(c, k, m) {
+  m = m || 0;
+  return "rgb(" + ((c[0] * (1 - m) + 255 * m) * k | 0) + "," +
+    ((c[1] * (1 - m) + 255 * m) * k | 0) + "," +
+    ((c[2] * (1 - m) + 255 * m) * k | 0) + ")";
+}
+
+// Punto del tallo: u=0 en el papel, u=1 en la flor
+function tallo(bx, tx, ty, u) {
+  const cx = bx + (tx - bx) * 0.2, cy = ty + (CABEZA - ty) * 0.55, v = 1 - u;
+  return [v * v * bx + 2 * v * u * cx + u * u * tx,
+          v * v * CABEZA + 2 * v * u * cy + u * u * ty];
+}
+
+// ---- Cada tipo de flor (b = qué tan abierta está, de 0 a 1) ----
+function petalos(r, borde, b, k0, n) {
+  o.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const q = r * pp(b, k0 + k, n);
+    if (q > 0.05) {
+      o.moveTo(0, 0);
+      o.bezierCurveTo(q * 0.42, -q * 0.3, q * 0.3, -q * 0.85, 0, -q);
+      o.bezierCurveTo(-q * 0.3, -q * 0.85, -q * 0.42, -q * 0.3, 0, 0);
+    }
+    o.rotate(Math.PI / 3);
+  }
+  o.fill();
+  if (borde) o.stroke();
+}
+function lirio(r, c, sh, giro, b) {
+  const g = o.createRadialGradient(0, 0, r * 0.05, 0, 0, r);
+  g.addColorStop(0, rgb(c, sh * 0.55));
+  g.addColorStop(0.3, rgb(c, sh));
+  g.addColorStop(1, rgb(c, sh, 0.35));
+  o.fillStyle = g;
+  o.strokeStyle = rgb(c, sh * 0.6);
+  o.lineWidth = 0.4;
+  o.save(); o.rotate(Math.PI / 6); petalos(r * 0.88, true, b, 0, 12); o.restore();
+  petalos(r, true, b, 6, 12);
+  const q = ease((b - 0.5) / 0.5);
+  if (q > 0.05) {
+    o.strokeStyle = rgb(c, sh, 0.6);
+    o.beginPath();
+    for (let k = 0; k < 6; k++) { o.moveTo(0, -r * 0.15 * q); o.lineTo(0, -r * 0.82 * q); o.rotate(Math.PI / 3); }
+    o.stroke();
+    if (q > 0.6) {
+      o.fillStyle = rgb(c, sh * 0.4);
+      for (let k = 0; k < 6; k++) {
+        for (let j = 0; j < 4; j++) {
+          o.beginPath();
+          o.arc((j % 2 - 0.5) * r * 0.14, -r * (0.2 + 0.11 * j), r * 0.028, 0, 7);
+          o.fill();
+        }
+        o.rotate(Math.PI / 3);
+      }
+    }
+    o.strokeStyle = rgb([240, 225, 140], sh);
+    o.lineWidth = 0.5;
+    o.beginPath();
+    for (let k = 0; k < 6; k++) { o.moveTo(0, 0); o.lineTo(r * 0.14 * q, -r * 0.6 * q); o.rotate(Math.PI / 3); }
+    o.stroke();
+    o.fillStyle = rgb([205, 90, 30], sh);
+    for (let k = 0; k < 6; k++) {
+      o.beginPath(); o.ellipse(r * 0.14 * q, -r * 0.6 * q, r * 0.07 * q, r * 0.14 * q, 0.25, 0, 7); o.fill();
+      o.rotate(Math.PI / 3);
+    }
+    o.strokeStyle = rgb([200, 230, 120], sh);
+    o.lineWidth = 0.7;
+    o.beginPath(); o.moveTo(0, 0); o.lineTo(-r * 0.05 * q, -r * 0.7 * q); o.stroke();
+    o.fillStyle = rgb([200, 230, 120], sh);
+    o.beginPath(); o.arc(-r * 0.05 * q, -r * 0.7 * q, r * 0.06 * q, 0, 7); o.fill();
+  }
+  o.fillStyle = rgb(c, sh * 0.5);
+  o.beginPath(); o.arc(0, 0, r * 0.1 * ease(Math.min(1, b * 4)), 0, 7); o.fill();
+}
+function rosa(r, c, sh, giro, b) {
+  o.lineWidth = 0.45;
+  o.strokeStyle = rgb(c, sh * 0.5);
+  const capas = [[7, 0.58, 0.46, 0.85, 9], [5, 0.38, 0.36, 0.95, 4], [4, 0.2, 0.26, 1.02, 0]];
+  capas.forEach((cp, i) => {
+    for (let k = 0; k < cp[0]; k++) {
+      const pk = pp(b, cp[4] + k, 16);
+      if (pk <= 0.03) continue;
+      const dist = r * cp[1] * (0.4 + 0.6 * pk);
+      o.save();
+      o.rotate(k * 2 * Math.PI / cp[0] + i * 0.7);
+      o.fillStyle = rgb(c, sh * cp[3], i * 0.07);
+      o.beginPath(); o.arc(0, -dist, r * cp[2] * pk, 0, 7); o.fill(); o.stroke();
+      o.strokeStyle = rgb(c, sh, 0.35);
+      o.beginPath(); o.arc(0, -dist, r * cp[2] * 0.85 * pk, -2.3, -0.85); o.stroke();
+      o.restore();
+    }
+  });
+  const e = ease(Math.min(1, b * 3));
+  o.beginPath(); o.moveTo(0, 0);
+  for (let t = 0; t < 12; t += 0.5) o.lineTo(Math.cos(t) * r * 0.018 * t * e, Math.sin(t) * r * 0.018 * t * e);
+  o.stroke();
+}
+function peonia(r, c, sh, giro, b) {
+  o.lineWidth = 0.4;
+  o.strokeStyle = rgb(c, sh * 0.55);
+  const anillos = [[8, 0.62, 0.42, 0.8, 13], [7, 0.45, 0.33, 0.92, 6], [6, 0.28, 0.25, 1.0, 0]];
+  anillos.forEach((an, i) => {
+    for (let k = 0; k < an[0]; k++) {
+      const pk = pp(b, an[4] + k, 21);
+      if (pk <= 0.03) continue;
+      o.save();
+      o.rotate(k * 2 * Math.PI / an[0] + i * 0.4);
+      o.fillStyle = rgb(c, sh * an[3], i * 0.1);
+      o.beginPath(); o.arc(0, -r * an[1] * (0.4 + 0.6 * pk), r * an[2] * pk, 0, 7); o.fill(); o.stroke();
+      o.restore();
+    }
+  });
+  o.fillStyle = rgb([255, 215, 90], sh);
+  o.beginPath(); o.arc(0, 0, r * 0.1 * ease(Math.min(1, b * 3)), 0, 7); o.fill();
+}
+function corona(r, n, largo, ancho, b, k0, ntot) {
+  o.beginPath();
+  for (let k = 0; k < n; k++) {
+    const q = pp(b, k0 + k, ntot);
+    if (q > 0.03) {
+      o.moveTo(r * ancho * q, -r * largo * q);
+      o.ellipse(0, -r * largo * q, r * ancho * q, r * 0.36 * q, 0, 0, 7);
+    }
+    o.rotate(2 * Math.PI / n);
+  }
+  o.fill(); o.stroke();
+}
+function margarita(r, c, sh, giro, b) {
+  o.lineWidth = 0.4;
+  o.strokeStyle = rgb(c, sh * 0.6);
+  o.fillStyle = rgb(c, sh * 0.85);
+  o.save(); o.rotate(Math.PI / 12); corona(r, 12, 0.6, 0.14, b, 0, 24); o.restore();
+  o.fillStyle = rgb(c, sh); corona(r, 12, 0.66, 0.15, b, 12, 24);
+  const e = ease(Math.min(1, b * 3));
+  o.fillStyle = rgb([255, 205, 40], sh); o.strokeStyle = rgb([200, 130, 20], sh);
+  o.beginPath(); o.arc(0, 0, r * 0.26 * e, 0, 7); o.fill(); o.stroke();
+  o.fillStyle = rgb([200, 130, 20], sh);
+  for (let i = 1; i < 9; i++) {
+    const rad = r * 0.2 * Math.sqrt(i / 9) * e, an = i * 2.4;
+    o.beginPath(); o.arc(Math.cos(an) * rad, Math.sin(an) * rad, r * 0.025, 0, 7); o.fill();
+  }
+}
+function girasol(r, c, sh, giro, b) {
+  o.lineWidth = 0.4;
+  o.strokeStyle = rgb([200, 120, 10], sh);
+  o.save(); o.rotate(Math.PI / 16); o.fillStyle = rgb(c, sh * 0.8); corona(r, 16, 0.7, 0.13, b, 0, 32); o.restore();
+  o.fillStyle = rgb(c, sh); corona(r, 16, 0.76, 0.14, b, 16, 32);
+  const e = ease(Math.min(1, b * 3));
+  o.fillStyle = rgb([95, 50, 18], sh);
+  o.beginPath(); o.arc(0, 0, r * 0.42 * e, 0, 7); o.fill();
+  o.fillStyle = rgb([175, 115, 45], sh);
+  for (let i = 1; i < 60; i++) {
+    const rad = r * 0.4 * Math.sqrt(i / 60) * e, an = i * 2.4;
+    o.beginPath(); o.arc(Math.cos(an) * rad, Math.sin(an) * rad, r * 0.03, 0, 7); o.fill();
+  }
+}
+function nube(r, c, sh, giro, b) {
+  o.fillStyle = rgb(c, sh);
+  for (let k = 0; k < 7; k++) {
+    const q = pp(b, k, 7);
+    if (q <= 0.03) continue;
+    const d = r * (0.2 + 0.12 * k);
+    o.beginPath();
+    o.arc(Math.cos(giro + k * 2.4) * d, Math.sin(giro + k * 2.4) * d, r * 0.22 * q, 0, 7);
+    o.fill();
+  }
+}
+function hortensia(r, c, sh, giro, b) {
+  o.fillStyle = rgb(c, sh);
+  for (let k = 0; k < 14; k++) {
+    const q = pp(b, k, 14);
+    if (q <= 0.03) continue;
+    const an = k * 2.4 + giro, d = r * 0.8 * Math.sqrt((k + 0.5) / 14);
+    const x = Math.cos(an) * d, y = Math.sin(an) * d, pr = r * 0.16 * q;
+    o.beginPath();
+    for (let j = 0; j < 4; j++) {
+      const cx = x + Math.cos(j * 1.5708) * pr * 0.7, cy = y + Math.sin(j * 1.5708) * pr * 0.7;
+      o.moveTo(cx + pr * 0.6, cy);
+      o.arc(cx, cy, pr * 0.6, 0, 7);
+    }
+    o.fill();
+  }
+}
+function tulipan(r, c, sh, giro, b) {
+  const q0 = pp(b, 0, 3), q1 = pp(b, 1, 3), q2 = pp(b, 2, 3);
+  o.strokeStyle = rgb([60, 150, 70], sh);
+  o.lineWidth = 0.9;
+  o.beginPath(); o.moveTo(0, r * 0.5); o.lineTo(0, -r * 0.1); o.stroke();
+  const g = o.createLinearGradient(0, r * 0.4, 0, -r * 1.1);
+  g.addColorStop(0, rgb(c, sh * 0.55));
+  g.addColorStop(1, rgb(c, sh, 0.25));
+  o.fillStyle = g;
+  o.strokeStyle = rgb(c, sh * 0.5);
+  o.lineWidth = 0.4;
+  if (q0 > 0.03) { o.beginPath(); o.ellipse(-r * 0.3 * q0, -r * 0.2 * q0, r * 0.28 * q0, r * 0.7 * q0, -0.25, 0, 7); o.fill(); o.stroke(); }
+  if (q1 > 0.03) { o.beginPath(); o.ellipse(r * 0.3 * q1, -r * 0.2 * q1, r * 0.28 * q1, r * 0.7 * q1, 0.25, 0, 7); o.fill(); o.stroke(); }
+  if (q2 > 0.03) { o.beginPath(); o.ellipse(0, -r * 0.3 * q2, r * 0.32 * q2, r * 0.8 * q2, 0, 0, 7); o.fill(); o.stroke(); }
+}
+function lavanda(r, c, sh, giro, b) {
+  const e = ease(Math.min(1, b * 2));
+  o.strokeStyle = rgb([60, 150, 70], sh);
+  o.lineWidth = 0.7;
+  o.beginPath(); o.moveTo(0, 0); o.lineTo(0, -r * 2.2 * e); o.stroke();
+  o.fillStyle = rgb(c, sh);
+  for (let k = 0; k < 7; k++) {
+    const q = pp(b, k, 7);
+    if (q <= 0.03) continue;
+    o.beginPath();
+    o.ellipse(0, -r * (0.9 + k * 0.28) * e, r * (0.36 - k * 0.025) * q, r * 0.22 * q, 0, 0, 7);
+    o.fill();
+  }
+}
+function hoja(r, c, sh) {
+  const g = o.createLinearGradient(0, 0, 0, r * 2);
+  g.addColorStop(0, rgb(c, sh * 0.6));
+  g.addColorStop(1, rgb(c, sh, 0.15));
+  o.fillStyle = g;
+  o.beginPath();
+  o.moveTo(0, 0);
+  o.bezierCurveTo(r * 0.75, r * 0.4, r * 0.6, r * 1.4, 0, r * 2);
+  o.bezierCurveTo(-r * 0.6, r * 1.4, -r * 0.75, r * 0.4, 0, 0);
+  o.fill();
+  o.strokeStyle = rgb(c, sh * 0.5);
+  o.lineWidth = 0.35;
+  o.stroke();
+  o.strokeStyle = rgb(c, sh, 0.45);
+  o.lineWidth = 0.4;
+  o.beginPath();
+  o.moveTo(0, 0); o.lineTo(0, r * 1.85);
+  for (let k = 1; k <= 4; k++) {
+    const y = r * 0.35 * k, w = r * 0.38 * (1 - k * 0.12);
+    o.moveTo(0, y); o.lineTo(w, y + r * 0.28);
+    o.moveTo(0, y); o.lineTo(-w, y + r * 0.28);
+  }
+  o.stroke();
+}
+function rama(r, c, sh) {
+  o.strokeStyle = rgb([90, 130, 90], sh);
+  o.lineWidth = 0.6;
+  o.beginPath(); o.moveTo(0, 0); o.lineTo(0, r * 3.2); o.stroke();
+  o.fillStyle = rgb(c, sh);
+  for (let k = 0; k < 6; k++) {
+    const y = r * (0.5 + 0.45 * k), w = r * (0.3 - 0.03 * k);
+    o.beginPath(); o.ellipse(-w * 1.1, y, w, w * 0.75, -0.5, 0, 7); o.fill();
+    o.beginPath(); o.ellipse(w * 1.1, y + 0.2 * r, w, w * 0.75, 0.5, 0, 7); o.fill();
+  }
+}
+const FLORES = { lirio: lirio, rosa: rosa, peonia: peonia, margarita: margarita,
+  girasol: girasol, nube: nube, hortensia: hortensia };
+
+const t0 = performance.now();
+
+function frame(now) {
+  const T = (now - t0) / 1000;
+  const a = T * 0.35;
+
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.clearRect(0, 0, cols, rows);
+  o.setTransform(s, 0, 0, s * cw / ch, 0, 0);
+
+  // Papel de envolver, con degradado, pliegues y lunares
+  const g = ease(T / 1.2);
+  const punta = CABEZA + CONO * g;
+  const wr = R * 0.8;
+  const gp = o.createLinearGradient(50 - wr, 0, 50 + wr, 0);
+  gp.addColorStop(0, "rgb(225,140,185)");
+  gp.addColorStop(0.35, "rgb(255,215,232)");
+  gp.addColorStop(1, "rgb(215,125,172)");
+  o.fillStyle = gp;
+  o.beginPath();
+  o.moveTo(50 - wr, CABEZA); o.lineTo(50 + wr, CABEZA);
+  o.lineTo(52, punta); o.lineTo(48, punta);
+  o.fill();
+  o.lineWidth = 0.9;
+  for (let k = 0; k < 8; k++) {
+    const fi = a + k * 0.8;
+    if (Math.sin(fi) <= 0) continue;
+    o.strokeStyle = k % 2 ? "rgb(255,225,238)" : "rgb(195,105,150)";
+    o.beginPath();
+    o.moveTo(50 + wr * Math.cos(fi), CABEZA);
+    o.lineTo(50 + Math.cos(fi) * 2, punta);
+    o.stroke();
+  }
+  o.fillStyle = "rgb(255,245,250)";
+  for (let j = 0; j < 14; j++) {
+    const fi = a + j * 1.7;
+    if (Math.sin(fi) < 0.15) continue;
+    const yy = CABEZA + (0.12 + 0.8 * ((j * 0.37) % 1)) * CONO * g;
+    const w = wr * (1 - (yy - CABEZA) / CONO * 0.93);
+    o.beginPath(); o.arc(50 + w * 0.85 * Math.cos(fi), yy, 1, 0, 7); o.fill();
+  }
+
+  // Listón rojo con moño y colas
+  const yb = CABEZA + CONO * 0.72 * g;
+  o.fillStyle = "rgb(205,35,70)";
+  o.beginPath(); o.moveTo(50, yb); o.lineTo(45, yb + 11); o.lineTo(48, yb + 10); o.closePath(); o.fill();
+  o.beginPath(); o.moveTo(50, yb); o.lineTo(55, yb + 11); o.lineTo(52, yb + 10); o.closePath(); o.fill();
+  o.fillStyle = "rgb(235,50,80)";
+  o.beginPath(); o.ellipse(43, yb, 7, 3.6, -0.45, 0, 7); o.fill();
+  o.beginPath(); o.ellipse(57, yb, 7, 3.6, 0.45, 0, 7); o.fill();
+  o.fillStyle = "rgb(170,25,55)";
+  o.beginPath(); o.arc(50, yb, 2.6, 0, 7); o.fill();
+
+  // Tallos que asoman abajo, de distinto largo, con la punta cortada
+  const gs = ease((T - 0.3) / 1.2);
+  o.strokeStyle = "rgb(70,170,90)";
+  o.lineWidth = 0.9;
+  for (let k = -4; k <= 4; k++) {
+    const len = (9 + ((k + 4) * 5) % 7) * gs;
+    const ex = 50 + k * 2.6, ey = punta + len;
+    o.beginPath();
+    o.moveTo(50 + k * 0.5, punta - 3);
+    o.quadraticCurveTo(50 + k * 1.6, punta + len * 0.5, ex, ey);
+    o.stroke();
+    o.fillStyle = "rgb(190,230,170)";
+    o.beginPath(); o.arc(ex, ey, 0.7, 0, 7); o.fill();
+  }
+
+  const P = items.map(it => {
+    const X = it.x * Math.cos(a) + it.z * Math.sin(a);
+    const Z = -it.x * Math.sin(a) + it.z * Math.cos(a);
+    const k = 1 + Z / 160;
+    return { Z: Z, k: k, x: 50 + X * k, y: CABEZA - it.yu + Z * 0.12,
+      nx: X / it.nlen, nz: Z / it.nlen };
+  });
+
+  // PRIMERO crecen los tallos de las flores, con un capullo en la punta
+  o.lineWidth = 1.5;
+  items.forEach((it, i) => {
+    if (it.ds === undefined) return;
+    const p = P[i];
+    if (p.nz < -0.12) return;
+    const gg = ease((T - it.ds) / 1.7);
+    if (gg <= 0) return;
+    const sd = 0.7 + 0.3 * Math.max(0, Math.min(1, (p.Z + R) / (2 * R)));
+    const bx = 50 + (p.x - 50) * 0.25;
+    o.strokeStyle = rgb([70, 170, 90], sd);
+    o.beginPath(); o.moveTo(bx, CABEZA);
+    for (let u = 0.1; u <= 1.0001; u += 0.1) {
+      const q = tallo(bx, p.x, p.y, Math.min(u, gg));
+      o.lineTo(q[0], q[1]);
+    }
+    o.stroke();
+    const q = tallo(bx, p.x, p.y, gg);
+    o.fillStyle = rgb(it.c, sd);
+    o.beginPath(); o.arc(q[0], q[1], 1.2 + it.r * 0.1 * gg, 0, 7); o.fill();
+  });
+
+  // DESPUÉS cada flor se abre, pétalo por pétalo
+  [...items.keys()].sort((i, j) => P[i].Z - P[j].Z).forEach(i => {
+    const it = items[i], p = P[i];
+    const bb = Math.max(0, Math.min(1, (T - it.d) / 3));
+    if (bb <= 0) return;
+    const nx = p.nx, nz = p.nz, ny = it.yu / it.nlen;
+    const verde = it.t === "hoja" || it.t === "rama" || it.t === "lavanda";
+    // Lo que mira hacia atrás queda tapado; solo se asoman las puntas del borde
+    if (verde ? (nz < -0.1 && Math.abs(p.x - 50) < R * 0.8) : nz < -0.12) return;
+    const sh = (0.85 + 0.15 * Math.max(0, Math.min(1, (p.Z + R) / (2 * R)))) * (0.92 + 0.16 * ny);
+    const rf = it.r * p.k;
+    const rh = rf * ease(Math.min(1, bb * 1.5));
+    o.save();
+    o.translate(p.x, p.y);
+    if (it.t === "hoja") {
+      o.rotate(Math.atan2(-nx * 0.8, -(0.55 + ny * 0.45)) + (it.giro % 1.2) - 0.6);
+      hoja(rh, it.c, sh);
+    } else if (it.t === "rama") {
+      o.rotate(Math.atan2(-nx, -ny) + (it.giro % 0.8) - 0.4);
+      rama(rh, it.c, sh);
+    } else if (it.t === "tulipan") {
+      o.rotate(nx * 0.8); tulipan(rf, it.c, sh, it.giro, bb);
+    } else if (it.t === "lavanda") {
+      o.rotate(nx * 0.8); lavanda(rf, it.c, sh, it.giro, bb);
+    } else {
+      o.rotate(Math.atan2(-nx, -ny));
+      o.scale(1, Math.max(0.28, Math.abs(nz)));
+      o.rotate(it.giro);
+      FLORES[it.t](rf, it.c, sh, it.giro, bb);
+    }
+    o.restore();
+  });
+
+  // Fondo: brillo suave detrás del ramo, estrellas y corazones que suben
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  const gl = ctx.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.45, W * 0.75);
+  gl.addColorStop(0, "rgba(255,140,190," + (0.1 * ease(T / 4)) + ")");
+  gl.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = gl;
+  ctx.fillRect(0, 0, W, H);
+  ctx.font = (ch + 1) + "px monospace";
+  ctx.textBaseline = "top";
+  estrellas.forEach(e => {
+    const v = 0.25 + 0.55 * Math.abs(Math.sin(T * e.v + e.p));
+    ctx.fillStyle = "rgba(255,255,255," + v + ")";
+    ctx.fillText(e.c, e.x, e.y);
+  });
+  ctx.font = "11px monospace";
+  corazones.forEach(c => {
+    const y = H + 10 - ((T * c.v + c.o) % (H + 40));
+    ctx.fillStyle = c.col;
+    ctx.fillText("♥", c.x + Math.sin(T + c.o) * 6, y);
+  });
+
+  // Cada punto del ramo se convierte en una letra
+  ctx.font = ch + "px monospace";
+  const d = o.getImageData(0, 0, cols, rows).data;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = (y * cols + x) * 4;
+      if (d[i + 3] < 30) continue;
+      const L = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
+      const t = TIERS[Math.floor(Math.min(1, Math.pow(L, 0.85) * 2.6) * (TIERS.length - 1))];
+      ctx.fillStyle = "rgb(" + Math.min(255, d[i] * 1.25 | 0) + "," +
+        Math.min(255, d[i + 1] * 1.25 | 0) + "," + Math.min(255, d[i + 2] * 1.25 | 0) + ")";
+      ctx.fillText(t[(x * 7 + y * 13) % t.length], x * cw, y * ch);
+    }
+  }
+
+  // Pétalos que caen cuando el ramo ya está abierto
+  if (T > 6) {
+    const af = ease((T - 6) / 2);
+    caidos.forEach(c => {
+      const y = H * 0.28 + ((T * c.v + c.o) % (H * 0.62));
+      ctx.save();
+      ctx.translate(c.x + Math.sin(T * 1.2 + c.o) * 16, y);
+      ctx.rotate(T * 1.5 + c.o);
+      ctx.globalAlpha = 0.85 * af;
+      ctx.fillStyle = c.col;
+      ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 1.6, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // Cuando todas las flores abrieron, aparece el botón de la carta
+  if (T > 8.5) btn.classList.add("ver");
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
